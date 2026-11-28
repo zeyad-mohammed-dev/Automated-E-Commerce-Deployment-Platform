@@ -1,0 +1,21 @@
+name: CI - Build Shopora Services
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  validate-and-build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate compose.yaml syntax
+        run: docker compose config -q
+
+      - name: Build paymentservice image
+        run: docker build -t shopora/paymentservice:ci ./src/paymentservice
