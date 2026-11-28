@@ -109,3 +109,4 @@ Some tests need a database: MongoDB (or a compatible server), Redis, and Postgre
 They connect to `127.0.0.1` by default. Use `TEST_DB_URI`, `TEST_REDIS_URL` and `TEST_DATABASE_URL` to change that.
 
 More details (ports, environment variables, APIs, notes for deployment) are in [SERVICES.md](SERVICES.md).
+CI test: verify GitHub Actions workflow on pull requests.
