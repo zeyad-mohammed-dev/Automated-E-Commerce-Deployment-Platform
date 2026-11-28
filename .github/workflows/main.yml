@@ -1,4 +1,4 @@
-name: CI - Build Shopora Services
+name: CI/CD - Build and Push Shopora Services
 
 on:
   push:
@@ -6,8 +6,12 @@ on:
   pull_request:
     branches: [ "main" ]
 
+permissions:
+  contents: read
+  packages: write
+
 jobs:
-  validate-and-build:
+  build-and-push:
     runs-on: ubuntu-latest
 
     steps:
@@ -24,5 +28,18 @@ jobs:
       - name: Validate compose.yaml syntax
         run: docker compose config -q
 
-      - name: Build paymentservice image
-        run: docker build -t shopora/paymentservice:ci ./src/paymentservice
+      - name: Log in to GitHub Container Registry
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push paymentservice image
+        run: |
+          IMAGE_NAME="ghcr.io/${{ github.repository_owner }}/shopora-paymentservice:latest"
+          docker build -t "$IMAGE_NAME" ./src/paymentservice
+          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            docker push "$IMAGE_NAME"
+          fi
