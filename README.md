@@ -1,6 +1,7 @@
 # Shopora: e-commerce microservices (base for the DevOps project)
 
-An online store built from small services. This repository contains the application source code and a Docker Compose setup for local development. The DevOps team will extend the deployment workflow with infrastructure as code (Terraform), CI/CD, cloud deployment, and monitoring.
+An online store built from small services. Everything about **running it** (Docker, Kubernetes, CI/CD,
+Terraform, Ansible, monitoring) is left to the DevOps team. This repo only has the application.
 
 ```
                          Browser (Angular, src/frontend)
@@ -58,8 +59,8 @@ The shop starts **empty**. Log in as the admin (see below) and add categories an
 
 ## Run everything with Docker (easiest)
 
-Needs Docker with Compose. Every service used by the Compose stack has a `Dockerfile`, and `compose.yaml` starts the whole store
-(16 containers: 3 databases, the application services, and the website). The unused legacy `adservice` is not part of this stack.
+Needs Docker with Compose. Every service has a `Dockerfile`, and `compose.yaml` starts the whole store
+(16 containers: 3 databases, the services and the website).
 
 ```bash
 cp .env.example .env            # then open .env and change the secrets and the admin email/password
@@ -74,6 +75,26 @@ is in [DOCKER_GUIDE.md](DOCKER_GUIDE.md).
 Note: the images of the Go and .NET services and the full `docker compose up` were written following the official images
 but could not be built in the environment where this was made (no Docker there). The compose file, the Dockerfiles (hadolint),
 the Nginx config and the Node and Python start up steps were checked.
+
+## DevOps part (GitHub Actions, AWS, Kubernetes on EKS)
+
+Everything for the DevOps project is in this repo. Start with [runbooks/RUNBOOK.md](runbooks/RUNBOOK.md) (step by step, in Arabic) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (the big picture; the decisions are in `docs/adr/`).
+
+| Folder / file | What it is |
+|---|---|
+| `.github/workflows/release-pipeline.yml` | CI/CD with GitHub Actions: tests (Node with real databases, Go, .NET, Python), validation (compose, Helm + kubeconform, shellcheck), Gitleaks, docker build on PRs, Trivy + build + push of 13 images to ECR (keyless OIDC), then the image-tag PR |
+| `.github/workflows/infrastructure-pipeline.yml` | Terraform plan / apply (apply waits for an approval) |
+| `infrastructure/` | Terraform: VPC, EKS (+ EBS CSI driver), ECR, S3 bucket for pictures, IAM (GitHub OIDC roles, IRSA for S3 / load balancer controller / EBS) |
+| `platform/helm/shopora/` | one Helm chart: 13 services, 3 databases (StatefulSets + EBS volumes), ALB Ingress, HPAs |
+| `platform/gitops/` | ArgoCD app-of-apps (deploy = git push) |
+| `platform/observability/` | Prometheus + Grafana values, ServiceMonitor, alert rules, dashboard |
+| `platform/storage/` | the `gp3` StorageClass for the database disks |
+| `runbooks/` | `cluster-bootstrap.sh`, `post-deploy-check.sh`, `gitops-rollback.sh`, `set-public-url.sh`, `pre-destroy.sh`, and `RUNBOOK.md` |
+
+Order: Docker locally, then `terraform apply`, then `runbooks/cluster-bootstrap.sh`, then the GitHub variables, then `git push`. When the demo is over: `runbooks/pre-destroy.sh`, then `terraform destroy`.
+
+The files were checked with validators (actionlint, kubeconform, promtool, ansible-lint, shellcheck, `tofu fmt`), but they were **not run on a real AWS account,
+GitHub or Kubernetes** in the environment where they were written, so expect small fixes on the first real run.
 
 ## Run it on a developer machine (without containers)
 
@@ -109,3 +130,5 @@ Some tests need a database: MongoDB (or a compatible server), Redis, and Postgre
 They connect to `127.0.0.1` by default. Use `TEST_DB_URI`, `TEST_REDIS_URL` and `TEST_DATABASE_URL` to change that.
 
 More details (ports, environment variables, APIs, notes for deployment) are in [SERVICES.md](SERVICES.md).
+
+Done

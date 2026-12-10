@@ -1,53 +1,72 @@
+# ==============================================================================
+# Root .gitignore for Shopora (EKS edition). Replaces the old one.
+# ==============================================================================
+
+# --- OS / editor ---
 .DS_Store
-.eclipse.buildship.core.prefs
-.gradle/
+*.swp
+*~
 .idea/
-.kubernetes-manifests-*/
-.project
-.skaffold-*.yaml
-.terraform/*
-.venv/
-.vs/
 .vscode/
+.vs/
+.eclipse.buildship.core.prefs
+.project
 *.iml
 *.ipr
 *.iws
-*.pyc
-*.swp
-*.tfstate*
-*.tfvars
-*~
-bin/
-build/
-Dockerfile.pip
+
+# --- language build artefacts ---
 node_modules/
+dist/
+.angular/
+.venv/
+*.pyc
+__pycache__/
+.gradle/
+build/
+bin/
 obj/
 pkg/
-release/wi-kubernetes-manifests.yaml
 vendor/
 gha-creds-*.json
 
-# Shopora
-.env.dev
-uploads/
-dist/
-.angular/
-
-
-# Local environment files
+# --- local env / secrets (NEVER commit) ---
 .env
 .env.*
 !.env.example
-!**/.env.example
+**/secrets.env
+platform/helm/**/secrets.env
+*.pem
+*.key
 
-# Python generated files
-__pycache__/
-*.py[cod]
+# --- accidentally-committed data files ---
+# Redis dump files (e.g. src/searchservice/dump.rdb) — never commit.
+# NOTE: gitignore has NO inline trailing comments; an inline "# ..." after a
+# pattern turns the whole line into a literal pattern that matches nothing.
+# (The previous "*.rdb  # ..." line was therefore silently broken.)
+*.rdb
+uploads/
 
-# Terraform generated files
-.terraform/
-*.tfstate
-*.tfstate.*
-*.tfvars
-crash.log
-crash.*.log
+# --- Terraform (infrastructure/) ---
+# State, the tfvars secrets, and the provider plugin dir are local-only.
+# The lock file (infrastructure/.terraform.lock.hcl) is COMMITTED on purpose —
+# it pins provider versions and must be tracked for reproducible applies.
+infrastructure/.terraform/
+infrastructure/*.tfstate
+infrastructure/*.tfstate.*
+infrastructure/terraform.tfvars
+infrastructure/override.tf
+infrastructure/override.tf.json
+
+# --- Helm / rendered / generated ---
+platform/helm/shopora/secrets.env
+rendered.yaml
+*.rendered.yaml
+
+# --- k3s-era leftovers (kept ignored in case they still exist locally) ---
+.terraform/*
+*.tfstate*
+.kubernetes-manifests-*/
+.skaffold-*.yaml
+Dockerfile.pip
+release/wi-kubernetes-manifests.yaml
